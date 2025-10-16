@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Bot Messages</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center py-10">
+
+  <h1 class="text-3xl font-bold mb-6">💬 Telegram Bot Messages</h1>
+  <button id="loadBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg mb-6">
+    🔄 Fetch Latest Messages
+  </button>
+
+  <div id="messagesContainer" class="w-full max-w-3xl space-y-4 px-4"></div>
+
+  <script>
+    const BOT_TOKEN = atob("ODQ1MzA0MTcwMzpBQUdsclZMa2dPVXlFYWZsb0EzbTFkY1ExSTl4dkRnaEV2MA==");
+    const API_URL = `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates`;
+
+    const btn = document.getElementById("loadBtn");
+    const container = document.getElementById("messagesContainer");
+
+    async function loadMessages() {
+      container.innerHTML = "<p class='text-gray-400'>Fetching messages...</p>";
+
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        if (!data.ok) {
+          container.innerHTML = "<p class='text-red-500'>❌ Failed to fetch messages!</p>";
+          return;
+        }
+
+        if (data.result.length === 0) {
+          container.innerHTML = "<p class='text-gray-400'>No messages found yet 🕓</p>";
+          return;
+        }
+
+        // Reverse so latest shows first
+        const messages = data.result.reverse();
+
+        container.innerHTML = messages.map(update => {
+          const msg = update.message;
+          if (!msg) return "";
+          const name = msg.from?.first_name + (msg.from?.last_name ? " " + msg.from.last_name : "");
+          const username = msg.from?.username ? "@" + msg.from.username : "N/A";
+          const text = msg.text || "(no text)";
+          const chatId = msg.chat?.id;
+
+          return `
+          <div class="bg-gray-800 p-4 rounded-lg shadow-lg border border-gray-700 space-y-1">
+            <p><strong>👤 Name:</strong> ${name}</p>
+            <p><strong>📛 Username:</strong> ${username}</p>
+            <p><strong>🆔 Chat ID:</strong> ${chatId}</p>
+            <p class="whitespace-pre-line"><strong>💬 Message:</strong> ${text}</p>
+          </div>
+        `;
+        }).join("");
+      } catch (error) {
+        console.error(error);
+        container.innerHTML = "<p class='text-red-500'>⚠️ Error loading messages!</p>";
+      }
+    }
+
+    // Load messages on button click
+    btn.addEventListener("click", loadMessages);
+
+    // Auto-refresh every 10 seconds
+    setInterval(loadMessages, 10000);
+  </script>
+</body>
+
+</html>
